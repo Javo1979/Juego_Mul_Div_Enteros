@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Enteros: Multiplicación y División</title>
+<style>
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(120deg,#8fd3f4 0%,#84fab0 100%);min-height:100vh;display:flex;justify-content:center;align-items:center;}
+.container{background:#fff;padding:26px 20px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,0.18);width:98%;max-width:480px;}
+.titulo-badge{background:linear-gradient(135deg,#53a0fd 0%,#82f7ca 85%);color:white;padding:8px 20px;border-radius:18px;text-align:center;font-weight:bold;margin-bottom:12px;font-size:1.1em;letter-spacing:1px;}
+#problema{background:#f8fafc;color:#183a3a;padding:16px 9px;border-radius:14px;text-align:center;margin-bottom:17px;box-shadow:0 2px 8px rgba(0,0,0,0.08);}
+#problema h2{font-size:1.09em;color:#3ca7b8;margin-bottom:4px;}
+#ejemplo{font-size:1.21em;font-weight:bold;margin:7px 0 0 0;letter-spacing:1px;}
+#respuesta{background:#eef3fa;padding:13px;border-radius:9px;margin-bottom:10px;text-align:center;font-size:1.13em;}
+#respuesta input[type="text"]{border:none;border-bottom:3px solid #53a0fd;background:#fff;padding:7px;font-size:1em;text-align:center;margin:0 4px;border-radius:6px 6px 0 0;width:76px;}
+#respuesta input[type="text"]:focus{outline:none;border-bottom:3px solid #84fab0;background:#f1fff7;}
+.botones{display:flex;gap:10px;justify-content:center;margin-bottom:11px;}
+button{padding:10px 18px;font-size:1em;border:none;border-radius:8px;cursor:pointer;font-weight:600;transition:all 0.22s ease;box-shadow:0 2px 10px rgba(0,0,0,0.09);}
+#verificar-btn{background:#53a0fd;color:#fff;}
+#verificar-btn:hover{background:#3478e3;}
+#siguiente-btn{background:#84fab0;color:#155f38;display:none;}
+#siguiente-btn:hover{background:#4fba93;color:#fff;}
+#nuevo-btn{background:#22223b;color:#fff;display:none;}
+#nuevo-btn:hover{background:#3d4150;}
+#feedback{padding:13px;border-radius:6px;text-align:center;font-size:1.07em;font-weight:500;min-height:25px;transition:all 0.3s;}
+.correcto{background:#d4edda;color:#19733b;border:2px solid #c3e6cb;}
+.incorrecto{background:#f8d7da;color:#8a3030;border:2px solid #f5c6cb;}
+.felicitaciones{text-align:center;padding:13px;}
+.felicitaciones h2{color:#28a839;font-size:1.3em;margin-bottom:10px;}
+.felicitaciones p{color:#555;font-size:1.07em;line-height:1.4;margin-bottom:6px;}
+.icono-felicitacion{font-size:1.8em;margin-bottom:12px;}
+@media(max-width:540px){.container{padding:10px 1px;}#ejemplo{font-size:1em;}button{font-size:0.95em;}#respuesta input[type="text"]{width:50px;}}
+.oculto{display:none;}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="titulo-badge" id="nivel-badge">Ejercicio 1 de 10</div>
+<div id="problema">
+<h2>Desafío:</h2>
+<div id="ejemplo"></div>
+</div>
+<div id="respuesta">
+<input type="text" id="sol" placeholder="Resultado" autofocus>
+</div>
+<div class="botones">
+<button id="verificar-btn">Verificar</button>
+<button id="siguiente-btn">Siguiente</button>
+<button id="nuevo-btn">Intentar Nueva Ronda</button>
+</div>
+<div id="feedback"></div>
+</div>
+<script>
+const bancoEjercicios = [
+ {enunciado: "7 × 4", resp: 28, pista:"Multiplica y revisa los signos: ambos positivos."},
+ {enunciado: "9 × (-3)", resp:-27, pista:"Multiplica los valores absolutos y aplica signo negativo."},
+ {enunciado: "-14 ÷ 2", resp:-7, pista:"Divide; signo diferente resultado negativo."},
+ {enunciado: "-8 × -5", resp:40, pista:"Multiplica; dos negativos: positivo."},
+ {enunciado: "24 ÷ -6", resp:-4, pista:"Divide; signo diferente resultado negativo."},
+ {enunciado: "-2 × 3 × -4", resp:24, pista:"Cuenta los negativos: par, el resultado es positivo."},
+ {enunciado: "56 ÷ -7", resp:-8, pista:"Divide paso a paso; signo diferente: negativo."},
+ {enunciado: "-12 × 2 ÷ -6", resp:4, pista:"Multiplica y luego divide. ¿Cuántos negativos hay?"},
+ {enunciado: "-3 × -3 × 2", resp:18, pista:"Multiplica paso a paso; dos negativos: positivo."},
+ {enunciado: "72 ÷ 9 ÷ -2", resp:-4, pista:"Divide paso a paso de izquierda a derecha."},
+ {enunciado: "Una ciudad baja 3 °C/hora por 4h. Cambio total:", resp:-12, pista:"Multiplica -3 × 4."},
+ {enunciado: "Deuda de -240 paga en 8 cuotas. ¿Por cuota?", resp:-30, pista:"Divide -240 ÷ 8."},
+ {enunciado: "Temperatura inicial 12°C, baja -4°C/h 6h. Final?", resp:-12, pista:"Calcula: 12 + (-4×6)."},
+ {enunciado: "(-2) × (-5) × 3 ÷ -1", resp:-30, pista:"Multiplica y divide paso a paso."}
+];
+let usados = [];
+let rondaEjercicios = [];
+let contador = 1;
+let totalEjercicios = 10;
+let aciertos = 0;
+let ejercicioActual;
+
+function generarRonda() {
+    usados = [];
+    rondaEjercicios = [];
+    let indices = [];
+    while(indices.length < totalEjercicios) {
+        let idx = Math.floor(Math.random()*bancoEjercicios.length);
+        if(!indices.includes(idx)) indices.push(idx);
+    }
+    rondaEjercicios = indices.map(i => bancoEjercicios[i]);
+}
+
+function nuevoEjercicio() {
+    if (contador > totalEjercicios) return;
+    ejercicioActual = rondaEjercicios[contador-1];
+    document.getElementById('ejemplo').textContent = ejercicioActual.enunciado;
+    document.getElementById('sol').value = "";
+    document.getElementById('sol').placeholder = "Resultado";
+    document.getElementById('feedback').textContent = "";
+    document.getElementById('feedback').className = "";
+    document.getElementById('siguiente-btn').style.display = 'none';
+    document.getElementById('verificar-btn').style.display = 'inline-block';
+    document.getElementById('nuevo-btn').style.display = 'none';
+    document.getElementById('nivel-badge').textContent = "Ejercicio "+contador+" de "+totalEjercicios;
+    document.getElementById('respuesta').classList.remove('oculto');
+    document.querySelector('.botones').classList.remove('oculto');
+    setTimeout(()=>{document.getElementById('sol').focus();},30);
+}
+
+function verificarRespuesta() {
+    const valor = document.getElementById('sol').value.trim();
+    if(valor==="") return;
+    const respNum = Number(valor);
+    const correcto = respNum===ejercicioActual.resp;
+    const feedback = document.getElementById('feedback');
+    if(correcto){
+        aciertos++;
+        feedback.textContent = "¡Correcto! " + (contador<totalEjercicios ? "Presiona Siguiente para avanzar." : "¡Juego completado!");
+        feedback.className = 'correcto';
+        document.getElementById('verificar-btn').style.display = 'none';
+        document.getElementById('nuevo-btn').style.display = 'none';
+        document.getElementById('siguiente-btn').style.display = contador<totalEjercicios ? 'inline-block':'none';
+        if(contador>=totalEjercicios){
+            setTimeout(mostrarFelicitaciones,1200);
+        }
+    }else{
+        feedback.textContent = "Inténtalo de nuevo. Pista: "+ejercicioActual.pista;
+        feedback.className = 'incorrecto';
+    }
+}
+function siguienteNivel() {
+    contador++;
+    if(contador>totalEjercicios){
+        mostrarFelicitaciones();
+    }else{
+        nuevoEjercicio();
+    }
+}
+function mostrarFelicitaciones() {
+    document.querySelector('.titulo-badge').textContent = 'Juego Completado';
+    document.getElementById('problema').innerHTML = `
+      <div class="felicitaciones">
+        <div class="icono-felicitacion">🎉</div>
+        <h2>¡MISIÓN ENTEROS COMPLETADA!</h2>
+        <p>Resolvista 10 ejercicios de multiplicación y división de números enteros.</p>
+        <button id="nuevo-btn">Intentar Nueva Ronda</button>
+      </div>`;
+    document.getElementById('respuesta').classList.add('oculto');
+    document.querySelector('.botones').classList.add('oculto');
+    document.getElementById('feedback').textContent = "";
+    setTimeout(() => {
+        document.getElementById('nuevo-btn').style.display = 'inline-block';
+        document.getElementById('nuevo-btn').onclick = iniciarRonda;
+    }, 400);
+}
+function iniciarRonda() {
+    contador=1; aciertos=0; generarRonda();
+    document.getElementById('problema').innerHTML = `
+        <h2>Desafío:</h2>
+        <div id="ejemplo"></div>
+    `;
+    nuevoEjercicio();
+}
+// Listeners
+document.getElementById('verificar-btn').onclick = verificarRespuesta;
+document.getElementById('siguiente-btn').onclick = siguienteNivel;
+document.getElementById('nuevo-btn').onclick = iniciarRonda;
+document.getElementById('sol').addEventListener('keyup',function(e){
+    if(e.key==="Enter"){
+        if(document.getElementById('verificar-btn').style.display!=='none') verificarRespuesta();
+        else if(document.getElementById('siguiente-btn').style.display!=='none') siguienteNivel();
+    }
+});
+generarRonda();
+nuevoEjercicio();
+</script>
+</body>
+</html>
